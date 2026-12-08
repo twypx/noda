@@ -51,7 +51,7 @@ echo ">>> 配置 CMake (arm64)..."
 cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
-    "${CMAKE_EXTRA_ARGS[@]}"
+    ${CMAKE_EXTRA_ARGS[@]+"${CMAKE_EXTRA_ARGS[@]}"}
 
 NCPU="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 echo ">>> 编译 Noda.app (${NCPU} 线程)..."
