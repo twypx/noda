@@ -903,7 +903,8 @@ void TestDiffEngine::npcAndCcUniEolTogglesSetRepresentations()
     // 注意：Scintilla 默认表示表就是缩写助记（"ESC"/"CSI"/"LS"...），CcUniEOL 的
     // 缩写重放与默认值一致（同 上游 npcMode=abbreviation），因此 CcUniEOL 的开关
     // 效果体现在“重放后默认表不丢、NPC 表示不被冲掉”，而非改变 CSI 的表示文本。
-    ed->setTextFromUtf8(std::string("a\xE2\x80\x8B\xC2\x9Bb\n"));
+    // 拆成相邻字面量，避免 \x9Bb 把后面的 b 吞进十六进制转义。
+    ed->setTextFromUtf8(std::string("a\xE2\x80\x8B\xC2\x9B" "b\n"));
 
     const char zwsp[] = "\xE2\x80\x8B";
     const char csi[] = "\xC2\x9B";
