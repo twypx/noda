@@ -280,9 +280,11 @@ endif()
 # X11 启动通知（把 _NET_STARTUP_ID 写到主窗口上，消除任务栏转圈）需要直接用 libxcb。
 # 做成可选：没有 libxcb1-dev 时只是这个补漏不生效（行为退回 Qt 原生那套），
 # 不能让一个体验细节把整个工程卡住，Wayland/mac 等平台上也根本没有 xcb。
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-    pkg_check_modules(XCB QUIET xcb)
+if(NOT APPLE)
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(XCB QUIET xcb)
+    endif()
 endif()
 if(XCB_FOUND)
     # StartupNotify.cpp 现在编进 npp_core，条件编译宏必须打在真正编译它的目标上；
