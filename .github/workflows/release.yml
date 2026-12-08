@@ -99,7 +99,7 @@ jobs:
       matrix:
         include:
           - name: ARM64
-            runner: macos-latest
+            runner: macos-15
             arch: arm64
           - name: Intel
             runner: macos-15-intel
