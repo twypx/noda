@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
-# macOS Apple Silicon (arm64) .app / .dmg 构建脚本
+# macOS (Apple Silicon arm64 / Intel x86_64) .app / .dmg 构建脚本
+# 用法: ./build_macos.sh [arm64|x86_64]（默认按当前宿主机架构自动识别）
 set -euo pipefail
+
+RAW_ARCH="${1:-$(uname -m)}"
+case "${RAW_ARCH}" in
+    arm64|aarch64) TARGET_ARCH="arm64" ;;
+    x86_64|amd64|intel) TARGET_ARCH="x86_64" ;;
+    *)
+        echo "错误: 不支持的 macOS 架构 '${RAW_ARCH}'，请传 arm64 或 x86_64。" >&2
+        exit 1
+        ;;
+esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "${SCRIPT_DIR}")"
-BUILD_DIR="${SCRIPT_DIR}/build-macos"
+BUILD_DIR="${SCRIPT_DIR}/build-macos-${TARGET_ARCH}"
 DIST_DIR="${REPO_ROOT}/dist"
 
-echo "=== Noda macOS-ARM64 构建脚本 ==="
+echo "=== Noda macOS (${TARGET_ARCH}) 构建脚本 ==="
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
     echo "错误: 此脚本必须在 macOS 上运行。" >&2
@@ -47,10 +58,10 @@ if [[ -n "${CMAKE_PREFIX_PATH:-}" ]]; then
     CMAKE_EXTRA_ARGS+=("-DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}")
 fi
 
-echo ">>> 配置 CMake (arm64)..."
+echo ">>> 配置 CMake (${TARGET_ARCH})..."
 cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DCMAKE_OSX_ARCHITECTURES="${TARGET_ARCH}" \
     ${CMAKE_EXTRA_ARGS[@]+"${CMAKE_EXTRA_ARGS[@]}"}
 
 NCPU="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
@@ -80,7 +91,7 @@ fi
 # 提取版本号并生成 .dmg
 VERSION="$(sed -n 's/.*VERSION \([0-9][0-9.]*\).*/\1/p' "${SCRIPT_DIR}/CMakeLists.txt" | head -n1)"
 VERSION="${VERSION:-1.0.30}"
-DMG_PATH="${DIST_DIR}/Noda-${VERSION}-macos-arm64.dmg"
+DMG_PATH="${DIST_DIR}/Noda-${VERSION}-macos-${TARGET_ARCH}.dmg"
 rm -f "${DMG_PATH}"
 
 if command -v hdiutil &> /dev/null; then

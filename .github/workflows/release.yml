@@ -92,9 +92,19 @@ jobs:
 #        env:
 #          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  build-macos-arm64:
-    name: Build macOS ARM64 (.app & .dmg)
-    runs-on: macos-15
+  build-macos:
+    name: Build macOS ${{ matrix.name }} (.app & .dmg)
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ARM64
+            runner: macos-15
+            arch: arm64
+          - name: Intel
+            runner: macos-15-intel
+            arch: x86_64
     permissions:
       contents: write
 
@@ -112,20 +122,20 @@ jobs:
           target: 'desktop'
           arch: 'clang_64'
 
-      - name: Run automated test suite (macOS)
+      - name: Run automated test suite (macOS ${{ matrix.name }})
         run: |
           cd npp-linux
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DNPP_BUILD_TESTS=ON
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} -DNPP_BUILD_TESTS=ON
           cmake --build build --target npp_tests -- -j"$(sysctl -n hw.ncpu)"
           ctest --test-dir build --output-on-failure
         env:
           QT_QPA_PLATFORM: offscreen
 
-      - name: Build macOS ARM64 DMG
+      - name: Build macOS ${{ matrix.name }} DMG
         run: |
           cd npp-linux
           chmod +x build_macos.sh
-          ./build_macos.sh
+          ./build_macos.sh ${{ matrix.arch }}
 
       - name: Determine Release Tag
         id: get_tag
@@ -136,11 +146,11 @@ jobs:
             echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
           fi
 
-      - name: Upload macOS DMG to Release
+      - name: Upload macOS ${{ matrix.name }} DMG to Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.get_tag.outputs.tag }}
           files: |
-            dist/Noda-*-macos-arm64.dmg
+            dist/Noda-*-macos-${{ matrix.arch }}.dmg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
