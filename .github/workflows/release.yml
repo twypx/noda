@@ -12,85 +12,84 @@ on:
         default: 'v1.0.10'
 
 jobs:
-# 暂时注释 Linux 打包任务，先专注于 macOS-ARM64 打包
-#  build-and-release:
-#    name: Build DEB & AppImage and Publish Release
-#    runs-on: ubuntu-24.04
-#    permissions:
-#      contents: write
-#
-#    steps:
-#      - name: Checkout repository
-#        uses: actions/checkout@v4
-#        with:
-#          fetch-depth: 0
-#
-#      - name: Install build dependencies
-#        run: |
-#          sudo apt-get update
-#          sudo apt-get install -y \
-#            build-essential \
-#            cmake \
-#            dpkg-dev \
-#            qt6-base-dev \
-#            qt6-base-dev-tools \
-#            libxcb1-dev \
-#            libfuse2
-#
-#      - name: Run automated test suite
-#        run: |
-#          cd npp-linux
-#          chmod +x tests/run_tests.sh
-#          ./tests/run_tests.sh
-#        env:
-#          QT_QPA_PLATFORM: offscreen
-#          XDG_CONFIG_HOME: /tmp/noda_ci_config
-#
-#      - name: Build DEB package
-#        run: |
-#          cd npp-linux
-#          chmod +x build_deb.sh
-#          ./build_deb.sh
-#
-#      - name: Build AppImage package
-#        run: |
-#          cd npp-linux
-#          chmod +x build_appimage.sh
-#          ./build_appimage.sh
-#
-#      - name: Generate Checksums
-#        run: |
-#          # 在 dist/ 内生成，sha256sum 才会写“纯文件名”而不是 ../dist/xxx，
-#          # 否则客户端按资产名匹配校验和会失败。
-#          cd dist
-#          sha256sum *.deb [Nn]oda-*.AppImage > SHA256SUMS.txt
-#          cat SHA256SUMS.txt
-#
-#      - name: Determine Release Tag
-#        id: get_tag
-#        run: |
-#          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-#            echo "tag=${{ github.event.inputs.tag_name }}" >> $GITHUB_OUTPUT
-#          else
-#            echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-#          fi
-#
-#      - name: Create GitHub Release and Upload Assets
-#        uses: softprops/action-gh-release@v2
-#        with:
-#          tag_name: ${{ steps.get_tag.outputs.tag }}
-#          name: Noda ${{ steps.get_tag.outputs.tag }}
-#          draft: false
-#          prerelease: false
-#          generate_release_notes: true
-#          # build_deb.sh / build_appimage.sh 把产物统一放到「仓库根」的 dist/ 下
-#          # （REPO_ROOT=脚本目录/..），不是 npp-linux/dist/。
-#          files: |
-#            dist/*.deb
-#            dist/[Nn]oda-*.AppImage
-#            dist/SHA256SUMS.txt
-#        env:
-#          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  build-and-release:
+    name: Build DEB & AppImage and Publish Release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            dpkg-dev \
+            qt6-base-dev \
+            qt6-base-dev-tools \
+            libxcb1-dev \
+            libfuse2
+
+      - name: Run automated test suite
+        run: |
+          cd npp-linux
+          chmod +x tests/run_tests.sh
+          ./tests/run_tests.sh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          XDG_CONFIG_HOME: /tmp/noda_ci_config
+
+      - name: Build DEB package
+        run: |
+          cd npp-linux
+          chmod +x build_deb.sh
+          ./build_deb.sh
+
+      - name: Build AppImage package
+        run: |
+          cd npp-linux
+          chmod +x build_appimage.sh
+          ./build_appimage.sh
+
+      - name: Generate Checksums
+        run: |
+          # 在 dist/ 内生成，sha256sum 才会写“纯文件名”而不是 ../dist/xxx，
+          # 否则客户端按资产名匹配校验和会失败。
+          cd dist
+          sha256sum *.deb [Nn]oda-*.AppImage > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Determine Release Tag
+        id: get_tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.tag_name }}" >> $GITHUB_OUTPUT
+          else
+            echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create GitHub Release and Upload Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.get_tag.outputs.tag }}
+          name: Noda ${{ steps.get_tag.outputs.tag }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          # build_deb.sh / build_appimage.sh 把产物统一放到「仓库根」的 dist/ 下
+          # （REPO_ROOT=脚本目录/..），不是 npp-linux/dist/。
+          files: |
+            dist/*.deb
+            dist/[Nn]oda-*.AppImage
+            dist/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build-macos:
     name: Build macOS ${{ matrix.name }} (.app & .dmg)
