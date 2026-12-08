@@ -1,10 +1,15 @@
 #include <QApplication>
+#include <QColor>
+#include <QFont>
+#include <QSettings>
+#include <QStringList>
 #include "MainWindow.h"
 #include "StyleManager.h"
 #include "utils/StartupNotify.h"
 #include "utils/SingleInstance.h"
 #include "utils/LocalizationManager.h"
 #include "utils/ConfigMigration.h"
+#include "utils/ThemeManager.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QFileOpenEvent>
@@ -94,6 +99,30 @@ int main(int argc, char* argv[]) {
 
     // 上游 nativeLang（中文/英文）资源 + 全局控件翻译过滤器。
     LocalizationManager::instance().initialize(&app);
+
+    // 在任何 MainWindow/Tab/QTabBar 创建之前应用用户主题。
+    // 否则启动时恢复出的第一个标签会在旧 Style 下创建关闭按钮，后续新标签才使用新 Style。
+    QSettings prefs;
+    const bool darkMode = prefs.value("prefs/darkMode", false).toBool();
+    const QString accentHex = prefs.value("prefs/accentColor", ThemeManager::defaultAccentHex()).toString();
+    ThemeManager::setAccentColor(QColor(accentHex));
+
+    QStringList uiFamilies;
+    const QString uiFontZh = prefs.value("prefs/uiFontZh", QString()).toString();
+    const QString uiFontEn = prefs.value("prefs/uiFontEn", QString()).toString();
+    if (!uiFontEn.isEmpty()) uiFamilies << uiFontEn;
+    if (!uiFontZh.isEmpty()) uiFamilies << uiFontZh;
+
+    QFont uiFont = QApplication::font();
+    if (!uiFamilies.isEmpty()) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        uiFont.setFamilies(uiFamilies);
+#else
+        uiFont.setFamily(uiFamilies.first());
+#endif
+    }
+    ThemeManager::setUiFont(uiFont, uiFamilies);
+    ThemeManager::applyTheme(darkMode);
 
     // 应用图标：由 tools/gen_icons.py 从设计稿生成透明背景多尺寸 PNG
     // 并内嵌到可执行文件（qrc），
