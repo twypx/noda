@@ -24,13 +24,13 @@ typedef void* HINSTANCE;
 
 inline char* _itoa(int value, char* str, int radix) {
     if (radix == 10) {
-        std::sprintf(str, "%d", value);
+        std::snprintf(str, 34, "%d", value);
     } else if (radix == 16) {
-        std::sprintf(str, "%x", value);
+        std::snprintf(str, 34, "%x", value);
     } else if (radix == 8) {
-        std::sprintf(str, "%o", value);
+        std::snprintf(str, 34, "%o", value);
     } else {
-        std::sprintf(str, "%d", value);
+        std::snprintf(str, 34, "%d", value);
     }
     return str;
 }

@@ -3,6 +3,7 @@
 #include "TabManager.h"
 #include "EditorView.h"
 #include "dialogs/AboutDlg.h"
+#include "widgets/TitleBar.h"
 #include "Version.h"
 
 #include <QtTest>
@@ -131,6 +132,21 @@ void TestMainWindow::aboutDialogContentMatchesVersion() {
     QVERIFY2(dlg.versionString().contains(QString::fromUtf8(NPP_VERSION_STRING)), "关于对话框必须显示正确的版本号");
     QVERIFY(dlg.versionString().contains("64-bit"));
     QVERIFY(!dlg.buildTime().isEmpty());
+}
+
+void TestMainWindow::windowChromeMatchesPlatform() {
+    MainWindow window;
+#ifdef Q_OS_MACOS
+    QVERIFY2(!(window.windowFlags() & Qt::FramelessWindowHint),
+             "macOS 必须保留系统原生窗口标题栏与红绿灯");
+    QVERIFY2(window.findChild<TitleBar*>() == nullptr,
+             "macOS 不应挂载 Linux 自绘 TitleBar");
+#else
+    QVERIFY2((window.windowFlags() & Qt::FramelessWindowHint) != 0,
+             "Linux 应使用无边框自绘标题栏");
+    QVERIFY2(window.findChild<TitleBar*>() != nullptr,
+             "Linux 应挂载自绘 TitleBar");
+#endif
 }
 
 

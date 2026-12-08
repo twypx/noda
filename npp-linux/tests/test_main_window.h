@@ -13,4 +13,6 @@ private slots:
     void helpMenuAndAboutActionExist();
     // “关于”对话框必须包含正确的版本号与相关系统信息
     void aboutDialogContentMatchesVersion();
+    // 窗口装饰与菜单栏策略必须符合当前平台（macOS 原生红绿灯/菜单，Linux 无边框自绘）
+    void windowChromeMatchesPlatform();
 };

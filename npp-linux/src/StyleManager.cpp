@@ -70,6 +70,7 @@ ConfigPaths StyleManager::locateConfigFiles(const std::string& appDir) {
     ConfigPaths paths;
     const std::vector<std::string> langs = {
         appDir + "/langs.model.xml",
+        appDir + "/../Resources/langs.model.xml",
         appDir + "/../share/noda/langs.model.xml",
         appDir + "/../../PowerEditor/src/langs.model.xml",
         appDir + "/../PowerEditor/src/langs.model.xml",
@@ -78,6 +79,7 @@ ConfigPaths StyleManager::locateConfigFiles(const std::string& appDir) {
     };
     const std::vector<std::string> stylers = {
         appDir + "/stylers.model.xml",
+        appDir + "/../Resources/stylers.model.xml",
         appDir + "/../share/noda/stylers.model.xml",
         appDir + "/../../PowerEditor/src/stylers.model.xml",
         appDir + "/../PowerEditor/src/stylers.model.xml",
@@ -200,7 +202,11 @@ ConfigLoadReport StyleManager::loadConfigs(const std::string& langsPath,
                 if (wName == "Default Style") {
                     applyColor(widgetNode, "fgColor", _globalStyles.defaultFg, "Default Style");
                     applyColor(widgetNode, "bgColor", _globalStyles.defaultBg, "Default Style");
+#ifdef __APPLE__
+                    _globalStyles.defaultFont = widgetNode.attribute("fontName").as_string("Menlo");
+#else
                     _globalStyles.defaultFont = widgetNode.attribute("fontName").as_string("Monospace");
+#endif
                     _globalStyles.defaultFontSize = widgetNode.attribute("fontSize").as_int(10);
                 } else if (wName == "Line number margin") {
                     applyColor(widgetNode, "fgColor", _globalStyles.lineMarginFg, wName.c_str());
@@ -282,6 +288,7 @@ std::vector<ThemeInfo> StyleManager::locateThemes(const std::string& appDir) {
 
     const std::vector<std::string> dirs = {
         appDir + "/themes",
+        appDir + "/../Resources/themes",
         appDir + "/../share/noda/themes",
         // 构建目录在 npp-linux/build，源码树主题在 npp-linux/themes。
         appDir + "/../themes",

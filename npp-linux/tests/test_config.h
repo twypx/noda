@@ -11,5 +11,6 @@ private slots:
     void invalidColorKeepsDefaults();
     void repeatedLoadReplacesPreviousState();
     void locateConfigFilesFindsKnownLayouts();
+    void locateMacOsBundleResources();
     void buildDiagnosticMentionsCauseAndConsequence();
 };

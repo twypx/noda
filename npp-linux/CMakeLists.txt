@@ -9,9 +9,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # 开启高性能编译参数与链接时优化。
-# 不使用 -march=native：它会按构建机 CPU 生成专有指令集，换机运行会 SIGILL；
-# 改用 -mtune=generic（仅调度优化、指令集保持通用基线），既便于分发又不损失单核吞吐。
-set(CMAKE_CXX_FLAGS_RELEASE "-O3 -mtune=generic -flto=auto -DNDEBUG")
+# Linux 下不使用 -march=native，改用 -mtune=generic 保持通用指令集；
+# macOS (Apple Clang) 使用 -O3 -flto，不传 GCC 专有的 -flto=auto 与 -mtune=generic。
+if(APPLE)
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -flto -DNDEBUG")
+else()
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -mtune=generic -flto=auto -DNDEBUG")
+endif()
 
 # GCC/Clang 兼容性：确保 <cstdint> 等基础类型头文件在编译时可见
 add_compile_options(-include cstdint)
@@ -194,12 +198,39 @@ target_link_libraries(npp_core PUBLIC
     astyle
 )
 
-add_executable(noda
-    src/main.cpp
-    resources/app.qrc
-    resources/toolbar.qrc
-    $<TARGET_OBJECTS:npp_core>
-)
+if(APPLE)
+    find_package(Iconv REQUIRED)
+    target_link_libraries(npp_core PUBLIC Iconv::Iconv)
+endif()
+
+if(APPLE)
+    set(NODA_MACOS_ICON "${CMAKE_CURRENT_BINARY_DIR}/noda.icns")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/noda.icns")
+        set(NODA_MACOS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/noda.icns")
+    endif()
+    add_executable(noda MACOSX_BUNDLE
+        src/main.cpp
+        resources/app.qrc
+        resources/toolbar.qrc
+        $<TARGET_OBJECTS:npp_core>
+    )
+    set_target_properties(noda PROPERTIES
+        OUTPUT_NAME "Noda"
+        MACOSX_BUNDLE_BUNDLE_NAME "Noda"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "com.noda.editor"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_ICON_FILE "noda.icns"
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/Info.plist.in"
+    )
+else()
+    add_executable(noda
+        src/main.cpp
+        resources/app.qrc
+        resources/toolbar.qrc
+        $<TARGET_OBJECTS:npp_core>
+    )
+endif()
 
 # 语言/主题模型 XML 必须在 configure 阶段就落到构建目录。
 # 测试目标 npp_tests 的 loadRealConfigs() 从 applicationDirPath() 读取它们；
@@ -219,13 +250,41 @@ target_link_libraries(noda PRIVATE
     pugixml
     astyle
 )
+if(APPLE)
+    target_link_libraries(noda PRIVATE Iconv::Iconv)
+    add_custom_command(TARGET noda POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:noda>/Resources"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${POWEREDITOR_SRC}/langs.model.xml"
+            "$<TARGET_BUNDLE_CONTENT_DIR:noda>/Resources/langs.model.xml"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${POWEREDITOR_SRC}/stylers.model.xml"
+            "$<TARGET_BUNDLE_CONTENT_DIR:noda>/Resources/stylers.model.xml"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/themes"
+            "$<TARGET_BUNDLE_CONTENT_DIR:noda>/Resources/themes"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/nativeLang"
+            "$<TARGET_BUNDLE_CONTENT_DIR:noda>/Resources/nativeLang"
+        COMMENT "Copying Noda resources into macOS .app bundle"
+    )
+    if(EXISTS "${NODA_MACOS_ICON}")
+        add_custom_command(TARGET noda POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${NODA_MACOS_ICON}"
+                "$<TARGET_BUNDLE_CONTENT_DIR:noda>/Resources/noda.icns"
+        )
+    endif()
+endif()
 
 # X11 启动通知（把 _NET_STARTUP_ID 写到主窗口上，消除任务栏转圈）需要直接用 libxcb。
 # 做成可选：没有 libxcb1-dev 时只是这个补漏不生效（行为退回 Qt 原生那套），
 # 不能让一个体验细节把整个工程卡住，Wayland/mac 等平台上也根本没有 xcb。
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-    pkg_check_modules(XCB QUIET xcb)
+if(NOT APPLE)
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(XCB QUIET xcb)
+    endif()
 endif()
 if(XCB_FOUND)
     # StartupNotify.cpp 现在编进 npp_core，条件编译宏必须打在真正编译它的目标上；
@@ -249,6 +308,9 @@ set(NPP_PKG_NAME "noda")
 # applicationDirPath()/../share/noda 相对定位，因此无论前缀是
 # /usr、/usr/local 还是解包到临时目录，都能命中，不依赖任何编译期绝对路径。
 include(GNUInstallDirs)
+if(APPLE)
+    install(TARGETS noda BUNDLE DESTINATION .)
+else()
 install(TARGETS noda RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES
     "${POWEREDITOR_SRC}/langs.model.xml"
@@ -343,6 +405,7 @@ set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/deb/postinst;${CMAKE_CURRENT_SOURCE_DIR}/resources/deb/postrm")
 
 include(CPack)
+endif() # UNIX AND NOT APPLE (Linux install/CPack DEB)
 
 # ---------------------------------------------------------------------------
 # 回归测试（Qt Test）
@@ -382,6 +445,9 @@ if(NPP_BUILD_TESTS)
     )
     if(XCB_FOUND)
         target_link_libraries(npp_tests PRIVATE ${XCB_LIBRARIES})
+    endif()
+    if(APPLE)
+        target_link_libraries(npp_tests PRIVATE Iconv::Iconv)
     endif()
 
     add_test(NAME npp_tests COMMAND npp_tests)

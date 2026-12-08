@@ -282,7 +282,11 @@ private:
     int _lastLineCount{-1};
     int _lastLineDigits{-1};
     std::string _currentLang{"normal"};
+#ifdef Q_OS_MACOS
+    QString _fontName{"Menlo"};
+#else
     QString _fontName{"Monospace"};
+#endif
     int _fontSize{10};
     // “开始/结束 选取”的第一次调用只记下位置，第二次才真正拉出选区（同 上游）。
     sptr_t _beginSelectPos{-1};

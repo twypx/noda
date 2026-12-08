@@ -525,6 +525,7 @@ void LocalizationManager::loadDictionaries() {
     const QString appDir = QCoreApplication::applicationDirPath();
     const QStringList dirs = {
         appDir + QStringLiteral("/nativeLang"),
+        appDir + QStringLiteral("/../Resources/nativeLang"),
         appDir + QStringLiteral("/../share/noda/nativeLang"),
         appDir + QStringLiteral("/../nativeLang"),
         QStringLiteral("./nativeLang"),

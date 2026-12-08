@@ -156,6 +156,42 @@ void TestConfig::locateConfigFilesFindsKnownLayouts() {
     QCOMPARE(QString::fromStdString(installed.langs), share + "/langs.model.xml");
 }
 
+void TestConfig::locateMacOsBundleResources() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString macosBin = dir.filePath("Noda.app/Contents/MacOS");
+    const QString resDir = dir.filePath("Noda.app/Contents/Resources");
+    QVERIFY(QDir().mkpath(macosBin));
+    QVERIFY(QDir().mkpath(resDir + "/themes"));
+
+    struct CwdRestore {
+        QString saved;
+        explicit CwdRestore(const QString& to) : saved(QDir::currentPath()) { QDir::setCurrent(to); }
+        ~CwdRestore() { QDir::setCurrent(saved); }
+    } cwd(macosBin);
+
+    QVERIFY(put(resDir + "/langs.model.xml", ""));
+    QVERIFY(put(resDir + "/stylers.model.xml", ""));
+    QVERIFY(put(resDir + "/themes/Obsidian.xml", "<NotepadPlus/>"));
+
+    const ConfigPaths bundlePaths = StyleManager::locateConfigFiles(macosBin.toStdString());
+    QVERIFY(bundlePaths.complete());
+    QCOMPARE(QString::fromStdString(bundlePaths.langs), resDir + "/langs.model.xml");
+    QCOMPARE(QString::fromStdString(bundlePaths.stylers), resDir + "/stylers.model.xml");
+
+    StyleManager::invalidateThemeCache();
+    const auto themes = StyleManager::locateThemes(macosBin.toStdString());
+    bool foundObsidian = false;
+    for (const auto& t : themes) {
+        if (t.name == "Obsidian" && QString::fromStdString(t.path) == resDir + "/themes/Obsidian.xml") {
+            foundObsidian = true;
+            break;
+        }
+    }
+    QVERIFY2(foundObsidian, "locateThemes 必须能从 macOS .app/Contents/Resources/themes 找到主题");
+    StyleManager::invalidateThemeCache();
+}
+
 void TestConfig::buildDiagnosticMentionsCauseAndConsequence() {
     ConfigPaths paths;
     paths.searched.push_back("/tmp/bin/langs.model.xml");
