@@ -32,10 +32,14 @@ UpdateInstaller::Channel UpdateInstaller::detectChannelFor(const QString& appIma
 }
 
 UpdateInstaller::Channel UpdateInstaller::detectChannel() {
+#ifdef Q_OS_MACOS
+    return Channel::Unsupported;
+#else
     const QString appImage = qEnvironmentVariable("APPIMAGE");
     const bool dpkgOwned =
         appImage.isEmpty() && isDebOwnedByNoda(QCoreApplication::applicationFilePath());
     return detectChannelFor(appImage, dpkgOwned);
+#endif
 }
 
 bool UpdateInstaller::isDebOwnedByNoda(const QString& exePath) {

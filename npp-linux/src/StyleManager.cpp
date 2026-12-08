@@ -70,6 +70,7 @@ ConfigPaths StyleManager::locateConfigFiles(const std::string& appDir) {
     ConfigPaths paths;
     const std::vector<std::string> langs = {
         appDir + "/langs.model.xml",
+        appDir + "/../Resources/langs.model.xml",
         appDir + "/../share/noda/langs.model.xml",
         appDir + "/../../PowerEditor/src/langs.model.xml",
         appDir + "/../PowerEditor/src/langs.model.xml",
@@ -78,6 +79,7 @@ ConfigPaths StyleManager::locateConfigFiles(const std::string& appDir) {
     };
     const std::vector<std::string> stylers = {
         appDir + "/stylers.model.xml",
+        appDir + "/../Resources/stylers.model.xml",
         appDir + "/../share/noda/stylers.model.xml",
         appDir + "/../../PowerEditor/src/stylers.model.xml",
         appDir + "/../PowerEditor/src/stylers.model.xml",
@@ -282,6 +284,7 @@ std::vector<ThemeInfo> StyleManager::locateThemes(const std::string& appDir) {
 
     const std::vector<std::string> dirs = {
         appDir + "/themes",
+        appDir + "/../Resources/themes",
         appDir + "/../share/noda/themes",
         // 构建目录在 npp-linux/build，源码树主题在 npp-linux/themes。
         appDir + "/../themes",

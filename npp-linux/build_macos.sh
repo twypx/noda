@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# macOS Apple Silicon (arm64) .app / .dmg 构建脚本
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(dirname "${SCRIPT_DIR}")"
+BUILD_DIR="${SCRIPT_DIR}/build-macos"
+DIST_DIR="${REPO_ROOT}/dist"
+
+echo "=== Noda macOS-ARM64 构建脚本 ==="
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+    echo "错误: 此脚本必须在 macOS 上运行。" >&2
+    exit 1
+fi
+
+for tool in cmake; do
+    if ! command -v "${tool}" &> /dev/null; then
+        echo "错误: 未找到 ${tool}，请先安装（例如 brew install cmake）。" >&2
+        exit 1
+    fi
+done
+
+mkdir -p "${BUILD_DIR}" "${DIST_DIR}"
+
+# 利用现有 PNG 图标生成 macOS .icns（macOS 原生自带 iconutil）
+ICONS_DIR="${SCRIPT_DIR}/resources/icons"
+ICONSET_DIR="${BUILD_DIR}/noda.iconset"
+if [[ -f "${ICONS_DIR}/app_256.png" ]] && command -v iconutil &> /dev/null; then
+    rm -rf "${ICONSET_DIR}"
+    mkdir -p "${ICONSET_DIR}"
+    cp "${ICONS_DIR}/app_16.png"  "${ICONSET_DIR}/icon_16x16.png"
+    cp "${ICONS_DIR}/app_32.png"  "${ICONSET_DIR}/icon_16x16@2x.png"
+    cp "${ICONS_DIR}/app_32.png"  "${ICONSET_DIR}/icon_32x32.png"
+    cp "${ICONS_DIR}/app_64.png"  "${ICONSET_DIR}/icon_32x32@2x.png"
+    cp "${ICONS_DIR}/app_128.png" "${ICONSET_DIR}/icon_128x128.png"
+    cp "${ICONS_DIR}/app_256.png" "${ICONSET_DIR}/icon_128x128@2x.png"
+    cp "${ICONS_DIR}/app_256.png" "${ICONSET_DIR}/icon_256x256.png"
+    iconutil -c icns "${ICONSET_DIR}" -o "${BUILD_DIR}/noda.icns"
+fi
+
+CMAKE_EXTRA_ARGS=()
+if [[ -n "${Qt6_DIR:-}" ]]; then
+    CMAKE_EXTRA_ARGS+=("-DQt6_DIR=${Qt6_DIR}")
+fi
+if [[ -n "${CMAKE_PREFIX_PATH:-}" ]]; then
+    CMAKE_EXTRA_ARGS+=("-DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}")
+fi
+
+echo ">>> 配置 CMake (arm64)..."
+cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    "${CMAKE_EXTRA_ARGS[@]}"
+
+NCPU="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
+echo ">>> 编译 Noda.app (${NCPU} 线程)..."
+cmake --build "${BUILD_DIR}" --target noda -- -j"${NCPU}"
+
+APP_BUNDLE="${BUILD_DIR}/Noda.app"
+if [[ ! -d "${APP_BUNDLE}" ]]; then
+    echo "错误: 未生成 ${APP_BUNDLE}" >&2
+    exit 1
+fi
+
+# 打包 Qt 运行时动态库与插件
+MACDEPLOYQT_BIN="$(command -v macdeployqt || command -v macdeployqt6 || true)"
+if [[ -z "${MACDEPLOYQT_BIN}" && -n "${Qt6_DIR:-}" ]]; then
+    CANDIDATE="$(dirname "$(dirname "$(dirname "${Qt6_DIR}")")")/bin/macdeployqt"
+    [[ -x "${CANDIDATE}" ]] && MACDEPLOYQT_BIN="${CANDIDATE}"
+fi
+
+if [[ -n "${MACDEPLOYQT_BIN}" ]]; then
+    echo ">>> 运行 ${MACDEPLOYQT_BIN} 打包 Qt 运行时..."
+    "${MACDEPLOYQT_BIN}" "${APP_BUNDLE}" -always-overwrite
+else
+    echo "警告: 未找到 macdeployqt，.app 将依赖本机 Qt 环境。" >&2
+fi
+
+# 提取版本号并生成 .dmg
+VERSION="$(sed -n 's/.*VERSION \([0-9][0-9.]*\).*/\1/p' "${SCRIPT_DIR}/CMakeLists.txt" | head -n1)"
+VERSION="${VERSION:-1.0.30}"
+DMG_PATH="${DIST_DIR}/Noda-${VERSION}-macos-arm64.dmg"
+rm -f "${DMG_PATH}"
+
+if command -v hdiutil &> /dev/null; then
+    DMG_STAGE="${BUILD_DIR}/dmg-stage"
+    rm -rf "${DMG_STAGE}"
+    mkdir -p "${DMG_STAGE}"
+    cp -R "${APP_BUNDLE}" "${DMG_STAGE}/"
+    ln -s /Applications "${DMG_STAGE}/Applications"
+    echo ">>> 生成 DMG: ${DMG_PATH}..."
+    hdiutil create -volname "Noda ${VERSION}" -srcfolder "${DMG_STAGE}" -ov -format UDZO "${DMG_PATH}"
+fi
+
+echo "=== 构建完成 ==="
+echo "App: ${APP_BUNDLE}"
+[[ -f "${DMG_PATH}" ]] && echo "DMG: ${DMG_PATH}"

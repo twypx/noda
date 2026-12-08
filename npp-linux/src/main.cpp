@@ -6,11 +6,46 @@
 #include "utils/LocalizationManager.h"
 #include "utils/ConfigMigration.h"
 #include <QDir>
+#include <QFileInfo>
+#include <QFileOpenEvent>
 #include <QIcon>
 #include <QStandardPaths>
 #include <QMessageBox>
+#include <QPointer>
 #include <QString>
 #include <iostream>
+
+#ifdef Q_OS_MACOS
+namespace {
+class MacFileOpenFilter : public QObject {
+public:
+    MacFileOpenFilter(QStringList& pendingFiles, QPointer<MainWindow>& mainWin)
+        : _pendingFiles(pendingFiles), _mainWin(mainWin) {}
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::FileOpen) {
+            const auto* openEv = static_cast<QFileOpenEvent*>(event);
+            const QString file = openEv->file();
+            if (!file.isEmpty()) {
+                if (_mainWin) {
+                    _mainWin->openFile(file);
+                    SingleInstance::activateWindow(_mainWin);
+                } else {
+                    _pendingFiles.append(file);
+                }
+            }
+            return true;
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    QStringList& _pendingFiles;
+    QPointer<MainWindow>& _mainWin;
+};
+} // namespace
+#endif
 
 int main(int argc, char* argv[]) {
     // 抢在 QApplication 之前把 DESKTOP_STARTUP_ID 读走：Qt 的 xcb 平台层
@@ -37,13 +72,21 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
+#ifndef Q_OS_MACOS
     // 强制禁用平台全局菜单，确保菜单栏稳定显示在主窗口内部 (防止 GNOME/Wayland 下菜单栏消失)
     QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+#endif
 
     // 启用高清屏幕支持（针对 4K/2K HiDPI）
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Noda"));
     app.setOrganizationName(QStringLiteral("Noda"));
+
+#ifdef Q_OS_MACOS
+    QPointer<MainWindow> mainWinPtr;
+    MacFileOpenFilter macFileOpenFilter(filePaths, mainWinPtr);
+    app.installEventFilter(&macFileOpenFilter);
+#endif
 
     // 改名后的一次性配置迁移：必须在任何 QSettings 读取（MainWindow 构造）之前。
     ConfigMigration::migrateLegacy(
@@ -88,6 +131,9 @@ int main(int argc, char* argv[]) {
     }
 
     MainWindow window;
+#ifdef Q_OS_MACOS
+    mainWinPtr = &window;
+#endif
 
     // 单实例监听：作为主实例接收后续启动进程转交的文件打开请求
     SingleInstance singleInstance;
