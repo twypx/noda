@@ -476,8 +476,14 @@ void EditorView::updateLineNumberMarginWidth(bool force) {
     send(SCI_SETMARGINWIDTHN, 0, finalWidth);
 }
 
+#ifdef Q_OS_MACOS
+static constexpr const char* kDefaultMonoFont = "Menlo";
+#else
+static constexpr const char* kDefaultMonoFont = "Monospace";
+#endif
+
 void EditorView::updateEditorChromeStyles() {
-    std::string fn = _fontName.isEmpty() ? "Monospace" : _fontName.toUtf8().toStdString();
+    std::string fn = _fontName.isEmpty() ? kDefaultMonoFont : _fontName.toUtf8().toStdString();
     int fs = (_fontSize > 0) ? _fontSize : 10;
     sends(SCI_STYLESETFONT, STYLE_LINENUMBER, fn.c_str());
     send(SCI_STYLESETSIZE, STYLE_LINENUMBER, fs);
@@ -586,7 +592,7 @@ void EditorView::initEditorDefaults() {
     send(SCI_SETCARETLINEVISIBLE, 1);
 
     // 5. 默认字体
-    std::string fn = _fontName.isEmpty() ? "Monospace" : _fontName.toUtf8().toStdString();
+    std::string fn = _fontName.isEmpty() ? kDefaultMonoFont : _fontName.toUtf8().toStdString();
     int fs = (_fontSize > 0) ? _fontSize : 10;
     sends(SCI_STYLESETFONT, STYLE_DEFAULT, fn.c_str());
     send(SCI_STYLESETSIZE, STYLE_DEFAULT, fs);
@@ -977,7 +983,7 @@ void EditorView::applyLanguage(const std::string& langName) {
     std::string lexerName = StyleManager::instance().getLexerName(langName);
 
     // 1. 重置默认样式并清除所有旧样式定义
-    std::string fn = _fontName.isEmpty() ? "Monospace" : _fontName.toUtf8().toStdString();
+    std::string fn = _fontName.isEmpty() ? kDefaultMonoFont : _fontName.toUtf8().toStdString();
     int fs = (_fontSize > 0) ? _fontSize : 10;
     sends(SCI_STYLESETFONT, STYLE_DEFAULT, fn.c_str());
     send(SCI_STYLESETSIZE, STYLE_DEFAULT, fs);

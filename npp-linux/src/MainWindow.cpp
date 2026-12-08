@@ -2525,7 +2525,11 @@ void MainWindow::loadPreferences() {
     _prefs.showNpc = s.value("prefs/showNpc", false).toBool();
     _prefs.showCcUniEol = s.value("prefs/showCcUniEol", false).toBool();
 
+#ifdef Q_OS_MACOS
+    _prefs.fontName = s.value("prefs/fontName", "Menlo").toString();
+#else
     _prefs.fontName = s.value("prefs/fontName", "Monospace").toString();
+#endif
     _prefs.fontSize = s.value("prefs/fontSize", 10).toInt();
     _prefs.fontSmooth = s.value("prefs/fontSmooth", true).toBool();
 

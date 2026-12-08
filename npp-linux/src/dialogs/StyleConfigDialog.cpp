@@ -57,7 +57,11 @@ void StyleConfigDialog::setupUI() {
     _styleCombo->setObjectName(QStringLiteral("styleSlotCombo"));
     fontLayout->addRow("样式槽位:", _styleCombo);
     _fontCombo = new QFontComboBox(this);
+#ifdef Q_OS_MACOS
+    _fontCombo->setCurrentFont(QFont("Menlo"));
+#else
     _fontCombo->setCurrentFont(QFont("Monospace"));
+#endif
     _fontSizeSpin = new QSpinBox(this);
     _fontSizeSpin->setRange(6, 36);
     _fontSizeSpin->setValue(10);
@@ -157,7 +161,11 @@ void StyleConfigDialog::onStyleSlotChanged(int index) {
     QColor bg = Qt::white;
     bool bold = false;
     bool italic = false;
+#ifdef Q_OS_MACOS
+    QString family = QStringLiteral("Menlo");
+#else
     QString family = QStringLiteral("Monospace");
+#endif
     int size = 10;
 
     if (id == kGlobalId) {

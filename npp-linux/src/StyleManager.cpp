@@ -202,7 +202,11 @@ ConfigLoadReport StyleManager::loadConfigs(const std::string& langsPath,
                 if (wName == "Default Style") {
                     applyColor(widgetNode, "fgColor", _globalStyles.defaultFg, "Default Style");
                     applyColor(widgetNode, "bgColor", _globalStyles.defaultBg, "Default Style");
+#ifdef __APPLE__
+                    _globalStyles.defaultFont = widgetNode.attribute("fontName").as_string("Menlo");
+#else
                     _globalStyles.defaultFont = widgetNode.attribute("fontName").as_string("Monospace");
+#endif
                     _globalStyles.defaultFontSize = widgetNode.attribute("fontSize").as_int(10);
                 } else if (wName == "Line number margin") {
                     applyColor(widgetNode, "fgColor", _globalStyles.lineMarginFg, wName.c_str());

@@ -61,7 +61,11 @@ struct AppPreferences {
     bool showCcUniEol{false};                // 显示控制字符和 Unicode 换行符
 
     // 2. 编辑器 -> 字体
+#ifdef Q_OS_MACOS
+    QString fontName{"Menlo"};               // 字体
+#else
     QString fontName{"Monospace"};           // 字体
+#endif
     int fontSize{10};                        // 字号
     bool fontSmooth{true};                   // 是否启用平滑字体
 
