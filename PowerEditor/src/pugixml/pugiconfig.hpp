@@ -16,7 +16,10 @@
 // #define PUGIXML_WCHAR_MODE
 
 // Uncomment this to enable from_chars/to_chars for number conversion
+// Apple libc++ does not support floating-point std::from_chars on all deployment targets.
+#ifndef __APPLE__
 #define PUGIXML_CHARCONV_FLOAT
+#endif
 
 // Uncomment this to enable compact mode
 // #define PUGIXML_COMPACT
