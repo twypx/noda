@@ -88,8 +88,14 @@ else
     echo "警告: 未找到 macdeployqt，.app 将依赖本机 Qt 环境。" >&2
 fi
 
-# 提取版本号并生成 .dmg
-VERSION="$(sed -n 's/.*VERSION \([0-9][0-9.]*\).*/\1/p' "${SCRIPT_DIR}/CMakeLists.txt" | head -n1)"
+# 提取版本号并生成 .dmg（优先从已配置的 CMakeCache.txt 读取 CMAKE_PROJECT_VERSION，避免误匹配 cmake_minimum_required(VERSION ...)）
+VERSION=""
+if [[ -f "${BUILD_DIR}/CMakeCache.txt" ]]; then
+    VERSION="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "${BUILD_DIR}/CMakeCache.txt" | head -n1)"
+fi
+if [[ -z "${VERSION}" ]]; then
+    VERSION="$(awk '/^project\(Noda/{in_proj=1} in_proj && /VERSION[[:space:]]+[0-9]/{for(i=1;i<=NF;i++) if($i=="VERSION"){print $(i+1); exit}} in_proj && /\)/{in_proj=0}' "${SCRIPT_DIR}/CMakeLists.txt")"
+fi
 VERSION="${VERSION:-1.0.30}"
 DMG_PATH="${DIST_DIR}/Noda-${VERSION}-macos-${TARGET_ARCH}.dmg"
 rm -f "${DMG_PATH}"
