@@ -99,7 +99,7 @@ jobs:
       matrix:
         include:
           - name: ARM64
-            runner: macos-15
+            runner: macos-latest
             arch: arm64
           - name: Intel
             runner: macos-15-intel
@@ -116,7 +116,7 @@ jobs:
       - name: Install Qt6
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.7.*'
+          version: '6.9.*'
           host: 'mac'
           target: 'desktop'
           arch: 'clang_64'
