@@ -62,6 +62,7 @@ echo ">>> 配置 CMake (${TARGET_ARCH})..."
 cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_OSX_ARCHITECTURES="${TARGET_ARCH}" \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}" \
     ${CMAKE_EXTRA_ARGS[@]+"${CMAKE_EXTRA_ARGS[@]}"}
 
 NCPU="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"

@@ -102,7 +102,7 @@ jobs:
             runner: macos-latest
             arch: arm64
           - name: Intel
-            runner: macos-13-intel
+            runner: macos-15-intel
             arch: x86_64
     permissions:
       contents: write
