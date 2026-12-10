@@ -3,7 +3,7 @@ if(APPLE AND NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS deployment version")
 endif()
 project(Noda
-    VERSION 1.1.2
+    VERSION 1.1.3
     LANGUAGES CXX C)
 
 add_compile_definitions(NPP_VERSION_STRING="${PROJECT_VERSION}")
@@ -175,6 +175,9 @@ set(APP_SOURCES
     src/utils/PrintHelper.cpp
     src/utils/ToolbarIcon.cpp
     src/utils/CodeFormatter.cpp
+    src/utils/CssFormatter.cpp
+    src/utils/HtmlFormatter.cpp
+    src/utils/JsFormatter.cpp
     src/utils/JsonFormatter.cpp
     src/utils/StartupNotify.cpp
     src/utils/SingleInstance.cpp
