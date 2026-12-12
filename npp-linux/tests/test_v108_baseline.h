@@ -7,5 +7,7 @@ class TestV108Baseline : public QObject {
     Q_OBJECT
 private slots:
     void astyleAndJsonFormattingStillWork();
+    void htmlAndJsFormattingWork();
+    void cssFormattingWorks();
     void mainWindowKeepsFormatActionAndDragDrop();
 };

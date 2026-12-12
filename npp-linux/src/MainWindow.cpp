@@ -142,13 +142,13 @@ MainWindow::MainWindow(QWidget* parent)
     , _fileWatcher(new QFileSystemWatcher(this))
 {
     setAttribute(Qt::WA_StyledBackground, true);
-#ifndef Q_OS_MACOS
-    // 无边框窗口：标题栏由自绘 TitleBar 接管，因此深色/浅色下顶部颜色完全可控（不再跟随系统主题）。
-    setWindowFlag(Qt::FramelessWindowHint, true);
-    // 将菜单栏/工具栏/编辑区/状态栏整体内缩 1px，让 QMainWindow 的 1px 样式边框显露出来，
-    // 否则子控件会铺满并遮盖边框，叠在其他窗口上时看不到程序边界。
-    setContentsMargins(1, 1, 1, 1);
-#endif
+    #ifndef Q_OS_MACOS
+        // 无边框窗口：标题栏由自绘 TitleBar 接管，因此深色/浅色下顶部颜色完全可控（不再跟随系统主题）。
+        setWindowFlag(Qt::FramelessWindowHint, true);
+        // 将菜单栏/工具栏/编辑区/状态栏整体内缩 1px，让 QMainWindow 的 1px 样式边框显露出来，
+        // 否则子控件会铺满并遮盖边框，叠在其他窗口上时看不到程序边界。
+        setContentsMargins(1, 1, 1, 1);
+    #endif
     // 编辑区由 ScintillaEditBase 自己接收拖放；主窗口覆盖标题栏/标签栏/工具栏/状态栏等其余区域。
     setAcceptDrops(true);
     switchCentralWidget(_tabManager);
@@ -230,7 +230,11 @@ MainWindow::MainWindow(QWidget* parent)
 }
 
 void MainWindow::setupMenus() {
-    menuBar()->setNativeMenuBar(false);
+    #ifdef Q_OS_MACOS
+        menuBar()->setNativeMenuBar(true);
+    #else
+        menuBar()->setNativeMenuBar(false);
+    #endif
     setupFileMenu();
     setupEditMenu();
     setupSearchMenu();
@@ -240,36 +244,36 @@ void MainWindow::setupMenus() {
     setupSettingsMenu();
     setupHelpMenu();
 
-#ifndef Q_OS_MACOS
-    // QMenu 的弹出窗口是一个矩形的原生窗口，而样式表里的 border-radius 只能决定 Qt 在窗口内
-    // 怎么画：圆角之外、矩形角落之内的几像素仍会被窗口底色填实，看上去就像圆角菜单外面
-    // 又套了一层直角框。打开逐像素 alpha，让没画到的角落真透明，圆角才立得住。
-    // 菜单全部在上面那几个 setup*Menu() 里建完（没有运行期才 new 的，实测 53 个），
-    // 所以这一趟递归能覆盖到所有层级子菜单。合成器缺失时角落会透出脏像素，但 GNOME/mutter 常驻合成。
-    const auto menus = findChildren<QMenu*>();
-    for (QMenu* m : menus)
-        m->setAttribute(Qt::WA_TranslucentBackground);
-#endif
+    #ifndef Q_OS_MACOS
+        // QMenu 的弹出窗口是一个矩形的原生窗口，而样式表里的 border-radius 只能决定 Qt 在窗口内
+        // 怎么画：圆角之外、矩形角落之内的几像素仍会被窗口底色填实，看上去就像圆角菜单外面
+        // 又套了一层直角框。打开逐像素 alpha，让没画到的角落真透明，圆角才立得住。
+        // 菜单全部在上面那几个 setup*Menu() 里建完（没有运行期才 new 的，实测 53 个），
+        // 所以这一趟递归能覆盖到所有层级子菜单。合成器缺失时角落会透出脏像素，但 GNOME/mutter 常驻合成。
+        const auto menus = findChildren<QMenu*>();
+        for (QMenu* m : menus)
+            m->setAttribute(Qt::WA_TranslucentBackground);
+    #endif
 }
 
 void MainWindow::setupTitleBar() {
-#ifdef Q_OS_MACOS
-    // macOS 使用系统原生标题栏（红绿灯）与系统顶部原生菜单栏，不挂载自绘 TitleBar。
-    return;
-#else
-    // 无边框下用自绘标题栏替换系统标题栏，并把菜单栏嵌入标题栏同一行的左侧：
-    // 标题栏 = 左：应用图标 → 菜单栏 → 可拖动空白 → 右：最小化/最大化/关闭。
-    auto* header = new QWidget(this);
-    auto* hl = new QVBoxLayout(header);
-    hl->setContentsMargins(0, 0, 0, 0);
-    hl->setSpacing(0);
+    #ifdef Q_OS_MACOS
+        // macOS 使用系统原生标题栏（红绿灯）与系统顶部原生菜单栏，不挂载自绘 TitleBar。
+        return;
+    #else
+        // 无边框下用自绘标题栏替换系统标题栏，并把菜单栏嵌入标题栏同一行的左侧：
+        // 标题栏 = 左：应用图标 → 菜单栏 → 可拖动空白 → 右：最小化/最大化/关闭。
+        auto* header = new QWidget(this);
+        auto* hl = new QVBoxLayout(header);
+        hl->setContentsMargins(0, 0, 0, 0);
+        hl->setSpacing(0);
 
-    auto* tb = new TitleBar(header);
-    tb->insertMenuWidget(menuBar()); // 复用已构建的菜单栏，插到应用图标右侧
-    hl->addWidget(tb);
+        auto* tb = new TitleBar(header);
+        tb->insertMenuWidget(menuBar()); // 复用已构建的菜单栏，插到应用图标右侧
+        hl->addWidget(tb);
 
-    setMenuWidget(header);
-#endif
+        setMenuWidget(header);
+    #endif
 }
 
 void MainWindow::setupFileMenu() {
@@ -1068,16 +1072,16 @@ void MainWindow::onOpenFolderInTerminal() {
     QString filePath = QString::fromStdString(ed->buffer()->getFilePath());
     QString dir = filePath.isEmpty() ? QDir::currentPath() : QFileInfo(filePath).absolutePath();
 
-#ifdef Q_OS_MACOS
-    QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-a"), QStringLiteral("Terminal"), dir});
-#else
-    QStringList terminals = {"gnome-terminal", "konsole", "xfce4-terminal", "x-terminal-emulator", "xterm"};
-    for (const auto& term : terminals) {
-        if (QProcess::startDetached(term, QStringList(), dir)) {
-            return;
+    #ifdef Q_OS_MACOS
+        QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-a"), QStringLiteral("Terminal"), dir});
+    #else
+        QStringList terminals = {"gnome-terminal", "konsole", "xfce4-terminal", "x-terminal-emulator", "xterm"};
+        for (const auto& term : terminals) {
+            if (QProcess::startDetached(term, QStringList(), dir)) {
+                return;
+            }
         }
-    }
-#endif
+    #endif
 }
 
 void MainWindow::onReloadFile() {
@@ -2525,11 +2529,11 @@ void MainWindow::loadPreferences() {
     _prefs.showNpc = s.value("prefs/showNpc", false).toBool();
     _prefs.showCcUniEol = s.value("prefs/showCcUniEol", false).toBool();
 
-#ifdef Q_OS_MACOS
-    _prefs.fontName = s.value("prefs/fontName", "Menlo").toString();
-#else
-    _prefs.fontName = s.value("prefs/fontName", "Monospace").toString();
-#endif
+    #ifdef Q_OS_MACOS
+        _prefs.fontName = s.value("prefs/fontName", "Menlo").toString();
+    #else
+        _prefs.fontName = s.value("prefs/fontName", "Monospace").toString();
+    #endif
     _prefs.fontSize = s.value("prefs/fontSize", 10).toInt();
     _prefs.fontSmooth = s.value("prefs/fontSmooth", true).toBool();
 

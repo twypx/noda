@@ -1,4 +1,7 @@
 #include "CodeFormatter.h"
+#include "CssFormatter.h"
+#include "HtmlFormatter.h"
+#include "JsFormatter.h"
 #include "JsonFormatter.h"
 #include <cstdlib>
 
@@ -31,12 +34,17 @@ namespace CodeFormatter {
 
 bool isSupported(const std::string& langId) {
     return langId == "c" || langId == "cpp" || langId == "cs"
-        || langId == "java" || langId == "objc" || langId == "json";
+        || langId == "java" || langId == "objc" || langId == "json"
+        || langId == "css" || langId == "html"
+        || langId == "javascript" || langId == "javascript.js";
 }
 
 std::string format(const std::string& utf8, const std::string& langId) {
     if (utf8.empty()) return utf8;
     if (langId == "json") return JsonFormatter::format(utf8);
+    if (langId == "css") return CssFormatter::format(utf8);
+    if (langId == "html") return HtmlFormatter::format(utf8);
+    if (langId == "javascript" || langId == "javascript.js") return JsFormatter::format(utf8);
     char* out = AStyleMain(utf8.c_str(), kOptions, &onError, &allocMem);
     if (!out) return utf8; // 分配失败等：视为未改动
     std::string result(out);

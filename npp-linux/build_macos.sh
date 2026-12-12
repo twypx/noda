@@ -47,6 +47,13 @@ if [[ -f "${ICONS_DIR}/app_256.png" ]] && command -v iconutil &> /dev/null; then
     cp "${ICONS_DIR}/app_128.png" "${ICONSET_DIR}/icon_128x128.png"
     cp "${ICONS_DIR}/app_256.png" "${ICONSET_DIR}/icon_128x128@2x.png"
     cp "${ICONS_DIR}/app_256.png" "${ICONSET_DIR}/icon_256x256.png"
+    if [[ -f "${ICONS_DIR}/hicolor/512x512/apps/noda.png" ]]; then
+        cp "${ICONS_DIR}/hicolor/512x512/apps/noda.png" "${ICONSET_DIR}/icon_256x256@2x.png"
+        cp "${ICONS_DIR}/hicolor/512x512/apps/noda.png" "${ICONSET_DIR}/icon_512x512.png"
+    fi
+    if [[ -f "${ICONS_DIR}/app_master_1024.png" ]]; then
+        cp "${ICONS_DIR}/app_master_1024.png" "${ICONSET_DIR}/icon_512x512@2x.png"
+    fi
     iconutil -c icns "${ICONSET_DIR}" -o "${BUILD_DIR}/noda.icns"
 fi
 
@@ -62,6 +69,7 @@ echo ">>> 配置 CMake (${TARGET_ARCH})..."
 cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_OSX_ARCHITECTURES="${TARGET_ARCH}" \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}" \
     ${CMAKE_EXTRA_ARGS[@]+"${CMAKE_EXTRA_ARGS[@]}"}
 
 NCPU="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
@@ -88,8 +96,14 @@ else
     echo "警告: 未找到 macdeployqt，.app 将依赖本机 Qt 环境。" >&2
 fi
 
-# 提取版本号并生成 .dmg
-VERSION="$(sed -n 's/.*VERSION \([0-9][0-9.]*\).*/\1/p' "${SCRIPT_DIR}/CMakeLists.txt" | head -n1)"
+# 提取版本号并生成 .dmg（优先从已配置的 CMakeCache.txt 读取 CMAKE_PROJECT_VERSION，避免误匹配 cmake_minimum_required(VERSION ...)）
+VERSION=""
+if [[ -f "${BUILD_DIR}/CMakeCache.txt" ]]; then
+    VERSION="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "${BUILD_DIR}/CMakeCache.txt" | head -n1)"
+fi
+if [[ -z "${VERSION}" ]]; then
+    VERSION="$(awk '/^project\(Noda/{in_proj=1} in_proj && /VERSION[[:space:]]+[0-9]/{for(i=1;i<=NF;i++) if($i=="VERSION"){print $(i+1); exit}} in_proj && /\)/{in_proj=0}' "${SCRIPT_DIR}/CMakeLists.txt")"
+fi
 VERSION="${VERSION:-1.0.30}"
 DMG_PATH="${DIST_DIR}/Noda-${VERSION}-macos-${TARGET_ARCH}.dmg"
 rm -f "${DMG_PATH}"

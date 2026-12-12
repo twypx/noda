@@ -381,8 +381,8 @@ QString ThemeManager::getStyleSheet(bool isDark) {
                 border: 1px solid #333333;
                 border-bottom: 1px solid #1C1C1C;
                 border-top: 2px solid @ACCENT@;
-                margin-bottom: -1px;
-                padding-bottom: 4px;
+                margin-bottom: 0px;
+                padding: 2px 10px 3px 8px;
                 font-weight: bold;
             }
             /* 紧凑标签由 TabManager 设置 QTabBar 的 compact 动态属性触发。
@@ -392,12 +392,12 @@ QString ThemeManager::getStyleSheet(bool isDark) {
                 font-size: 11px;
             }
             QTabBar[compact="true"]::tab:selected {
-                padding-top: 1px;
-                padding-bottom: 2px;
+                padding: 0px 6px 1px 6px;
             }
             /* 上游 TabBar: drawTopBar / drawInactiveTab */
             QTabBar[activeTopBar="false"]::tab:selected {
                 border-top: 1px solid #333333;
+                padding-top: 3px;
             }
             QTabBar[inactiveColored="true"]::tab:!selected {
                 background-color: rgba(255, 255, 255, 0.08);
@@ -736,8 +736,8 @@ QString ThemeManager::getStyleSheet(bool isDark) {
                 border: 1px solid #e4e4e4;
                 border-bottom: 1px solid #ffffff;
                 border-top: 2px solid @ACCENT@;
-                margin-bottom: -1px;
-                padding-bottom: 4px;
+                margin-bottom: 0px;
+                padding: 2px 10px 3px 8px;
                 font-weight: bold;
             }
             /* 紧凑标签由 TabManager 设置 QTabBar 的 compact 动态属性触发。 */
@@ -746,12 +746,12 @@ QString ThemeManager::getStyleSheet(bool isDark) {
                 font-size: 11px;
             }
             QTabBar[compact="true"]::tab:selected {
-                padding-top: 1px;
-                padding-bottom: 2px;
+                padding: 0px 6px 1px 6px;
             }
             /* 上游 TabBar: drawTopBar / drawInactiveTab */
             QTabBar[activeTopBar="false"]::tab:selected {
                 border-top: 1px solid #e4e4e4;
+                padding-top: 3px;
             }
             QTabBar[inactiveColored="true"]::tab:!selected {
                 background-color: rgba(0, 0, 0, 0.06);

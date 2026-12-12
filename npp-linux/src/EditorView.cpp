@@ -590,6 +590,7 @@ void EditorView::initEditorDefaults() {
     send(SCI_SETUSETABS, 0);
     send(SCI_SETINDENT, 4);
     send(SCI_SETCARETLINEVISIBLE, 1);
+    send(SCI_SETEXTRAASCENT, 4);
 
     // 5. 默认字体
     std::string fn = _fontName.isEmpty() ? kDefaultMonoFont : _fontName.toUtf8().toStdString();
